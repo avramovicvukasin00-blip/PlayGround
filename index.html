@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RIDGELINE // MX</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#101712;font-family:Arial,Helvetica,sans-serif;color:#fff}canvas{display:block}.grain{position:fixed;inset:0;pointer-events:none;opacity:.11;z-index:5;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E")}
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none}.topbar{position:absolute;top:20px;left:24px;right:24px;display:flex;justify-content:space-between;align-items:flex-start}.brand{font-style:italic;font-weight:900;letter-spacing:-1px;font-size:20px;text-shadow:0 2px 12px #000}.brand b{color:#e9ff48}.route{margin-top:7px;font-size:9px;letter-spacing:3px;font-weight:700;opacity:.75}.lapbox{text-align:right}.laplabel{font-size:9px;letter-spacing:3px}.lapnum{font-size:34px;font-weight:900;font-style:italic;line-height:34px}.lapnum span{color:#e9ff48;font-size:16px}.speedbox{position:absolute;left:24px;bottom:25px;width:170px}.gear{font-size:11px;font-weight:900;letter-spacing:2px}.speed{font-size:72px;line-height:.9;font-weight:900;font-style:italic;letter-spacing:-5px;text-shadow:0 4px 18px #000}.unit{font-size:11px;font-weight:900;letter-spacing:2px;margin-left:8px}.rpm{height:5px;margin-top:12px;width:150px;transform:skewX(-20deg);background:#ffffff30}.rpm i{display:block;height:100%;width:8%;background:#e9ff48;box-shadow:0 0 12px #e9ff48}.checkpoint{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);font-weight:900;font-style:italic;font-size:13px;text-shadow:0 2px 8px #000;opacity:0;transition:.25s}.checkpoint.show{opacity:1}#controls{position:fixed;z-index:20;left:0;right:0;bottom:18px;height:120px;pointer-events:none;display:none}.touchgroup{position:absolute;bottom:0;width:145px;height:120px;pointer-events:auto}.touchgroup.left{left:18px}.touchgroup.right{right:18px}.padbtn{position:absolute;width:58px;height:58px;border-radius:50%;border:1px solid #ffffff55;background:#10171266;backdrop-filter:blur(5px);color:#fff;font-size:20px;font-weight:900;user-select:none}.padbtn:active,.padbtn.active{background:#e9ff48;color:#171b13}.left .l{left:0;bottom:0}.left .r{right:0;bottom:0}.right .brake{left:0;bottom:0}.right .gas{right:0;bottom:0;background:#e9ff48cc;color:#171b13}@media(pointer:coarse),(max-width:760px){#controls{display:block}.speedbox{bottom:105px}.topbar{top:12px}.speed{font-size:48px}.brand{font-size:16px}}
+#start{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:linear-gradient(120deg,#11170fcc,#26322744);backdrop-filter:blur(3px);transition:.5s}.startcard{text-align:center;text-shadow:0 3px 18px #000}.startcard h1{font-size:clamp(48px,8vw,100px);line-height:.78;margin:0;font-style:italic;font-weight:950;letter-spacing:-7px}.startcard h1 span{color:#e9ff48}.startcard p{font-size:11px;letter-spacing:5px;margin:24px 0}.startcard button{pointer-events:auto;border:0;background:#e9ff48;color:#171b13;padding:14px 34px;font-weight:950;font-style:italic;letter-spacing:2px;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%);cursor:pointer}.startcard button:hover{background:#fff}#start.hidden{opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="hud"><div class="topbar"><div><div class="brand">RIDGELINE <b>//</b> MX</div><div class="route">SUMMIT RIDGE · STAGE 01</div></div><div class="lapbox"><div class="laplabel">LAP</div><div class="lapnum"><span id="lap">01</span> / 03</div></div></div><div class="speedbox"><div class="gear">GEAR <span id="gear">1</span></div><div><span class="speed" id="speed">0</span><span class="unit">KM/H</span></div><div class="rpm"><i id="rpm"></i></div></div><div class="checkpoint" id="checkpoint">CHECKPOINT +</div></div>
+<div class="grain"></div><div id="controls"><div class="touchgroup left"><button class="padbtn l" data-key="a">‹</button><button class="padbtn r" data-key="d">›</button></div><div class="touchgroup right"><button class="padbtn brake" data-key="s">B</button><button class="padbtn gas" data-key="w">G</button></div></div>
+<div id="start"><div class="startcard"><h1>RIDE<br><span>THE RIDGE</span></h1><p>W / A / S / D  ·  DRIVE ·  R RESET</p><button id="play">START ENGINE</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91a8a3);scene.fog=new THREE.FogExp2(0x91a8a3,.0037);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,1800);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.body.prepend(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xbad8ef,0x4b4430,2.1));const sun=new THREE.DirectionalLight(0xffefd2,3.2);sun.position.set(-180,260,120);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;sun.shadow.camera.far=700;scene.add(sun);
+
+function terrainHeight(x,z){return 0.0 + Math.sin(x*.018)*7 + Math.cos(z*.015)*5 + Math.sin((x+z)*.009)*8 + (1-Math.exp(-x*x/12000)*0) }
+const geo=new THREE.PlaneGeometry(1000,1000,180,180);geo.rotateX(-Math.PI/2);const pos=geo.attributes.position;for(let i=0;i<pos.count;i++){let x=pos.getX(i),z=pos.getZ(i);pos.setY(i,terrainHeight(x,z));}geo.computeVertexNormals();const terrainMat=new THREE.MeshStandardMaterial({color:0x6c7848,roughness:.95,metalness:0});const terrain=new THREE.Mesh(geo,terrainMat);terrain.receiveShadow=true;scene.add(terrain);
+
+// Track: tire-like centerline with berms and racing line
+const trackPts=[];for(let i=0;i<80;i++){let a=i/80*Math.PI*2;let r=210+28*Math.sin(a*3+.7);trackPts.push(new THREE.Vector3(Math.cos(a)*r,0,Math.sin(a)*r*.62));}const curve=new THREE.CatmullRomCurve3(trackPts,true,'catmullrom',.18);
+const trackGeo=new THREE.TubeGeometry(curve,300,9,8,true);trackGeo.computeVertexNormals();const track=new THREE.Mesh(trackGeo,new THREE.MeshStandardMaterial({color:0x8b8066,roughness:1}));track.position.y=1.2;track.castShadow=true;track.receiveShadow=true;scene.add(track);
+// Flatten terrain under track approximation with dark racing surface and checkpoints
+for(let i=0;i<18;i++){let t=i/18,p=curve.getPointAt(t);let cp=new THREE.Mesh(new THREE.BoxGeometry(.8,.8,14),new THREE.MeshBasicMaterial({color:0xe9ff48,transparent:true,opacity:.55}));cp.position.set(p.x,7,p.z);cp.rotation.y=-t*Math.PI*2;scene.add(cp);}
+
+// Mountains / distant scenery
+for(let i=0;i<18;i++){let ang=i/18*Math.PI*2,r=520+Math.random()*100;let h=120+Math.random()*150;let m=new THREE.Mesh(new THREE.ConeGeometry(100+Math.random()*70,h,7),new THREE.MeshStandardMaterial({color:0x526057,roughness:1}));m.position.set(Math.cos(ang)*r,h*.35,Math.sin(ang)*r);m.castShadow=true;scene.add(m)}
+// Trees
+const trunkMat=new THREE.MeshStandardMaterial({color:0x4d3927,roughness:1}),leafMat=new THREE.MeshStandardMaterial({color:0x314b32,roughness:1});for(let i=0;i<180;i++){let x=(Math.random()-.5)*900,z=(Math.random()-.5)*900,r=Math.sqrt(x*x+z*z);if(r>145&&r<440){let h=terrainHeight(x,z);let g=new THREE.Group();let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.55,5,5),trunkMat);trunk.position.y=2.5;trunk.castShadow=true;g.add(trunk);let crown=new THREE.Mesh(new THREE.ConeGeometry(3.5,10,7),leafMat);crown.position.y=8;crown.castShadow=true;g.add(crown);g.position.set(x,h,z);scene.add(g)}}
+
+// Bike and rider
+const bike=new THREE.Group();scene.add(bike);const red=0xaebdca,black=0x17191a,orange=0xe9ff48;
+const frameMat=new THREE.MeshStandardMaterial({color:red,metalness:.45,roughness:.35});const darkMat=new THREE.MeshStandardMaterial({color:black,roughness:.7});
+for(let y of [-4.7,4.7]){let wheel=new THREE.Group();let tire=new THREE.Mesh(new THREE.TorusGeometry(3.3,.58,10,24),darkMat);tire.rotation.y=Math.PI/2;tire.castShadow=true;wheel.add(tire);let rim=new THREE.Mesh(new THREE.TorusGeometry(2.55,.12,6,18),new THREE.MeshStandardMaterial({color:0xd0d4c8,metalness:.8,roughness:.25}));rim.rotation.y=Math.PI/2;wheel.add(rim);wheel.position.set(0,3.3,y);bike.add(wheel)}
+const body=new THREE.Mesh(new THREE.BoxGeometry(3.2,2.2,7.5),frameMat);body.position.y=5.2;body.scale.z=.9;body.castShadow=true;bike.add(body);let seat=new THREE.Mesh(new THREE.BoxGeometry(2.8,1.1,4.2),darkMat);seat.position.set(0,6.7,1.1);seat.castShadow=true;bike.add(seat);let fork=new THREE.Mesh(new THREE.BoxGeometry(.35,.35,4),darkMat);fork.position.set(0,5,-5);fork.rotation.x=.15;fork.castShadow=true;bike.add(fork);
+const rider=new THREE.Group();bike.add(rider);let torso=new THREE.Mesh(new THREE.CapsuleGeometry(1.25,3,5,8),new THREE.MeshStandardMaterial({color:0xe9ff48,roughness:.55}));torso.position.set(0,9.5,1.2);torso.rotation.x=-.45;torso.castShadow=true;rider.add(torso);let helmet=new THREE.Mesh(new THREE.SphereGeometry(1.35,16,10),new THREE.MeshStandardMaterial({color:red,roughness:.28,metalness:.25}));helmet.position.set(0,12,.4);helmet.scale.z=1.12;helmet.castShadow=true;rider.add(helmet);let visor=new THREE.Mesh(new THREE.BoxGeometry(2.4,.32,1),darkMat);visor.position.set(0,11.9,-1);visor.rotation.x=.15;rider.add(visor);
+
+// State
+let speed=0,steer=0,heading=0,lap=1,checkpoint=0,lastCP=0;const keys={};let startPos=curve.getPointAt(.02);bike.position.set(startPos.x,terrainHeight(startPos.x,startPos.z)+1,startPos.z);heading=Math.atan2(curve.getTangentAt(.02).x,curve.getTangentAt(.02).z);
+
+function heightAt(x,z){return terrainHeight(x,z)}
+function reset(){bike.position.set(startPos.x,terrainHeight(startPos.x,startPos.z)+1,startPos.z);speed=0;heading=Math.atan2(curve.getTangentAt(.02).x,curve.getTangentAt(.02).z)}
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='r')reset()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;const on=e=>{e.preventPrevent?e.preventPrevent():e.preventDefault();keys[k]=true;b.classList.add('active')};const off=e=>{keys[k]=false;b.classList.remove('active')};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off)});
+document.querySelector('#play').onclick=()=>document.querySelector('#start').classList.add('hidden');
+
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.033);if(!document.querySelector('#start').classList.contains('hidden'))dt=0;
+ const throttle=keys.w||keys.arrowup,brake=keys.s||keys.arrowdown,left=keys.a||keys.arrowleft,right=keys.d||keys.arrowright;
+ if(throttle)speed+=22*dt;else speed-=7*dt;if(brake)speed-=32*dt;speed=THREE.MathUtils.clamp(speed,0,78);const targetSteer=(right?1:0)-(left?1:0);steer+= (targetSteer-steer)*Math.min(1,dt*5);
+ heading+=steer*dt*(.55+speed*.012)*(speed>1?1:.2);let dir=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));bike.position.addScaledVector(dir,speed*dt);bike.position.x=THREE.MathUtils.clamp(bike.position.x,-485,485);bike.position.z=THREE.MathUtils.clamp(bike.position.z,-485,485);
+ let ground=heightAt(bike.position.x,bike.position.z)+1;bike.position.y+= (ground-bike.position.y)*Math.min(1,dt*8);bike.rotation.y=heading;bike.rotation.z+=(-steer*.12-bike.rotation.z)*dt*5;bike.rotation.x+=((speed>50?.04:0)-bike.rotation.x)*dt*3;
+ // nearest track checkpoint
+ let nearest=curve.getSpacedPoints(100);let md=999,mi=0;nearest.forEach((p,i)=>{let d=bike.position.distanceTo(new THREE.Vector3(p.x,bike.position.y,p.z));if(d<md){md=d;mi=i}});if(mi%25===0&&mi!==lastCP&&mi>0){lastCP=mi;const cpEl=document.querySelector('#checkpoint');cpEl.classList.add('show');setTimeout(()=>cpEl.classList.remove('show'),900)}
+ // speed and gear HUD
+ let kmh=Math.round(speed*2.2);document.querySelector('#speed').textContent=kmh;document.querySelector('#gear').textContent=Math.max(1,Math.min(5,Math.ceil(kmh/32)));document.querySelector('#rpm').style.width=(20+((speed*2)%1)*80)+'%';
+ // chase camera with banking
+ let camTarget=bike.position.clone().add(new THREE.Vector3(0,8,0));let camBehind=new THREE.Vector3(-Math.sin(heading)*24,15,-Math.cos(heading)*24);let desired=bike.position.clone().add(camBehind);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(camTarget);
+ renderer.render(scene,camera)}animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
